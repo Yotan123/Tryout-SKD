@@ -10,6 +10,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { QuestionImage } from "@/components/QuestionImage";
 import { CategoryBadge } from "@/components/StatusBadge";
 import { formatDurationHMS, OPTION_KEYS } from "@/lib/skd-utils";
 import type { OptionKey, SessionQuestionView, TryoutSession } from "@/types/skd";
@@ -286,7 +287,7 @@ export default function CatExamPage() {
               {/* Image slot takes zero space when empty */}
               {currentQuestion.question_image_path && (
                 <div className="mt-4">
-                  <img
+                  <QuestionImage
                     src={currentQuestion.question_image_path}
                     alt={`Gambar soal nomor ${currentIndex + 1}`}
                     className="max-h-80 rounded-[6px] border border-[#E2E8F0] object-contain"

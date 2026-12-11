@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { QuestionImage } from "@/components/QuestionImage";
 import {
   AnswerStatusBadge,
   CategoryBadge,
@@ -336,7 +337,7 @@ export default function HasilTryoutPage() {
                             {q.question_text}
                           </p>
                           {q.question_image_path && (
-                            <img
+                            <QuestionImage
                               src={q.question_image_path}
                               alt={`Gambar soal ${q.question_order}`}
                               className="max-h-60 rounded border border-[#E2E8F0] object-contain"
@@ -410,7 +411,7 @@ export default function HasilTryoutPage() {
                                 </p>
                               )}
                               {q.explanation_image_path && (
-                                <img
+                                <QuestionImage
                                   src={q.explanation_image_path}
                                   alt={`Gambar pembahasan soal ${q.question_order}`}
                                   className="max-h-64 rounded border border-[#E2E8F0] object-contain"

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createQuestion } from "@/lib/db";
+import { normalizeImagePath } from "@/lib/skd-utils";
 import type { OptionKey, QuestionCategory, TkpScores } from "@/types/skd";
 
 function parseCsvRows(csvText: string): Array<Record<string, string>> {
@@ -130,9 +131,7 @@ export async function POST(request: Request) {
           category,
           sub_topic: raw.sub_topic ? String(raw.sub_topic) : null,
           question_text: questionText,
-          question_image_path: raw.question_image_path
-            ? String(raw.question_image_path)
-            : null,
+          question_image_path: normalizeImagePath(raw.question_image_path),
           option_a: optA,
           option_b: optB,
           option_c: optC,
@@ -143,9 +142,9 @@ export async function POST(request: Request) {
           explanation_text: raw.explanation_text
             ? String(raw.explanation_text)
             : null,
-          explanation_image_path: raw.explanation_image_path
-            ? String(raw.explanation_image_path)
-            : null,
+          explanation_image_path: normalizeImagePath(
+            raw.explanation_image_path
+          ),
         });
         imported++;
       } catch (e) {

@@ -14,6 +14,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { QuestionImage } from "@/components/QuestionImage";
 import { OPTION_KEYS, parseOcrBookText } from "@/lib/skd-utils";
 import type { OptionKey, QuestionCategory, TkpScores } from "@/types/skd";
 
@@ -966,7 +967,7 @@ export default function ScanPage() {
                   Hapus
                 </button>
               </div>
-              <img
+              <QuestionImage
                 src={draft.question_image_path}
                 alt="Gambar soal terlampir"
                 className="mt-2 max-h-36 rounded border border-[#E2E8F0] object-contain"
@@ -1092,7 +1093,7 @@ export default function ScanPage() {
                   Hapus
                 </button>
               </div>
-              <img
+              <QuestionImage
                 src={draft.explanation_image_path}
                 alt="Gambar pembahasan terlampir"
                 className="mt-2 max-h-36 rounded border border-[#E2E8F0] object-contain"

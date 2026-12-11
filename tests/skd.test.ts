@@ -3,8 +3,11 @@ import test from "node:test";
 import {
   calculateQuestionScore,
   evaluatePassStatus,
+  extractGoogleDriveFileId,
   formatDurationHMS,
+  normalizeImagePath,
   parseOcrBookText,
+  resolveImageUrl,
 } from "../src/lib/skd-utils.ts";
 
 test("formatDurationHMS formats seconds into HH:MM:SS", () => {
@@ -94,5 +97,39 @@ PPKI mengesahkan UUD 1945 dan Pancasila pada 18 Agustus 1945.
   assert.equal(parsed.option_d, "18 Agustus 1945");
   assert.equal(parsed.correct_answer, "D");
   assert.match(parsed.explanation_text ?? "", /18 Agustus 1945/);
+});
+
+test("extractGoogleDriveFileId and resolveImageUrl handle Google Drive share links and CSV nulls", () => {
+  assert.equal(normalizeImagePath("  NULL "), null);
+  assert.equal(normalizeImagePath(""), null);
+
+  const shareUrl =
+    "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz123456/view?usp=sharing";
+  assert.equal(
+    extractGoogleDriveFileId(shareUrl),
+    "1AbCdEfGhIjKlMnOpQrStUvWxYz123456"
+  );
+  assert.equal(
+    resolveImageUrl(shareUrl),
+    "/api/image-proxy?id=1AbCdEfGhIjKlMnOpQrStUvWxYz123456"
+  );
+
+  const openUrl =
+    "https://drive.google.com/open?id=1AbCdEfGhIjKlMnOpQrStUvWxYz123456";
+  assert.equal(
+    resolveImageUrl(openUrl),
+    "/api/image-proxy?id=1AbCdEfGhIjKlMnOpQrStUvWxYz123456"
+  );
+
+  const ucUrl =
+    "https://drive.google.com/uc?export=view&id=1AbCdEfGhIjKlMnOpQrStUvWxYz123456";
+  assert.equal(
+    resolveImageUrl(ucUrl),
+    "/api/image-proxy?id=1AbCdEfGhIjKlMnOpQrStUvWxYz123456"
+  );
+
+  const supabaseUrl =
+    "https://xyz.supabase.co/storage/v1/object/public/skd-uploads/figural.jpg";
+  assert.equal(resolveImageUrl(supabaseUrl), supabaseUrl);
 });
 

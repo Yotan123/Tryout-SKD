@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
+import { QuestionImage } from "@/components/QuestionImage";
 import { OPTION_KEYS } from "@/lib/skd-utils";
 import type { OptionKey, Question, QuestionCategory, TkpScores } from "@/types/skd";
 
@@ -200,15 +201,26 @@ export function QuestionFormModal({
             />
           </div>
 
-          <div className="rounded-[6px] border border-[#E2E8F0] bg-[#F8F9FA] p-3">
-            <label htmlFor="q-img-upload" className="skd-label">
-              Gambar Soal (Opsional — untuk soal figural/grafik TIU)
-            </label>
+          <div className="space-y-3 rounded-[6px] border border-[#E2E8F0] bg-[#F8F9FA] p-3">
+            <div>
+              <label htmlFor="q-img-url" className="skd-label">
+                Gambar Soal (Unggah atau Tempel Link Gambar / Google Drive)
+              </label>
+              <input
+                id="q-img-url"
+                type="text"
+                value={questionImagePath}
+                onChange={(e) => setQuestionImagePath(e.target.value)}
+                placeholder="https://drive.google.com/file/d/.../view atau unggah di bawah"
+                className="skd-input"
+              />
+            </div>
             <div className="flex flex-wrap items-center gap-3">
               <input
                 id="q-img-upload"
                 type="file"
                 accept="image/*"
+                aria-label="Unggah gambar soal"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) void handleUploadImage(file, "question");
@@ -226,7 +238,7 @@ export function QuestionFormModal({
               )}
             </div>
             {questionImagePath && (
-              <img
+              <QuestionImage
                 src={questionImagePath}
                 alt="Pratinjau gambar soal"
                 className="mt-2 max-h-40 rounded border border-[#E2E8F0] object-contain"
@@ -327,6 +339,51 @@ export function QuestionFormModal({
               placeholder="Pembahasan singkat atau dari buku..."
               className="skd-textarea"
             />
+          </div>
+
+          <div className="space-y-3 rounded-[6px] border border-[#E2E8F0] bg-[#F8F9FA] p-3">
+            <div>
+              <label htmlFor="e-img-url" className="skd-label">
+                Gambar Pembahasan (Opsional — Unggah atau Link Google Drive)
+              </label>
+              <input
+                id="e-img-url"
+                type="text"
+                value={explanationImagePath}
+                onChange={(e) => setExplanationImagePath(e.target.value)}
+                placeholder="https://drive.google.com/file/d/.../view atau unggah di bawah"
+                className="skd-input"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                id="e-img-upload"
+                type="file"
+                accept="image/*"
+                aria-label="Unggah gambar pembahasan"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleUploadImage(file, "explanation");
+                }}
+                className="text-[13px] text-[#475569]"
+              />
+              {explanationImagePath && (
+                <button
+                  type="button"
+                  onClick={() => setExplanationImagePath("")}
+                  className="text-[13px] font-semibold text-[#991B1B] hover:underline"
+                >
+                  Hapus Gambar
+                </button>
+              )}
+            </div>
+            {explanationImagePath && (
+              <QuestionImage
+                src={explanationImagePath}
+                alt="Pratinjau gambar pembahasan"
+                className="mt-2 max-h-40 rounded border border-[#E2E8F0] object-contain"
+              />
+            )}
           </div>
 
           <div className="flex flex-wrap justify-end gap-3 border-t border-[#E2E8F0] pt-4">

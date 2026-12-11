@@ -212,3 +212,77 @@ export function parseOcrBookText(
   return result;
 }
 
+const GDRIVE_ID_RE = /^[a-zA-Z0-9_-]{10,120}$/;
+
+/**
+ * Normalizes nullable image path strings (handles CSV imports with whitespace or "NULL").
+ */
+export function normalizeImagePath(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (
+    !trimmed ||
+    trimmed.toLowerCase() === "null" ||
+    trimmed.toLowerCase() === "none" ||
+    trimmed === "-"
+  ) {
+    return null;
+  }
+  return trimmed;
+}
+
+/**
+ * Extracts a Google Drive file ID from common share/view/uc/thumbnail URLs.
+ */
+export function extractGoogleDriveFileId(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const isDriveHost =
+    host === "drive.google.com" ||
+    host === "docs.google.com" ||
+    host.endsWith(".googleusercontent.com") ||
+    host === "lh3.google.com";
+
+  if (!isDriveHost) return null;
+
+  // Query param ?id=<FILE_ID> (open?id=..., uc?id=..., thumbnail?id=...)
+  const queryId = parsed.searchParams.get("id");
+  if (queryId && GDRIVE_ID_RE.test(queryId)) {
+    return queryId;
+  }
+
+  // Path patterns: /file/d/<ID>/..., /file/u/0/d/<ID>/..., /d/<ID>...
+  const pathMatch = parsed.pathname.match(/\/(?:file\/(?:u\/\d+\/)?)?d\/([a-zA-Z0-9_-]{10,120})/);
+  if (pathMatch && GDRIVE_ID_RE.test(pathMatch[1])) {
+    return pathMatch[1];
+  }
+
+  return null;
+}
+
+/**
+ * Resolves any stored image path/URL to a browser-renderable src.
+ * Google Drive share links are routed through /api/image-proxy so they render reliably in <img>.
+ */
+export function resolveImageUrl(rawUrl: string | null | undefined): string | null {
+  const normalized = normalizeImagePath(rawUrl);
+  if (!normalized) return null;
+
+  const driveId = extractGoogleDriveFileId(normalized);
+  if (driveId) {
+    return `/api/image-proxy?id=${encodeURIComponent(driveId)}`;
+  }
+
+  return normalized;
+}
+
+

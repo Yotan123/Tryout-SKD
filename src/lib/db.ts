@@ -14,6 +14,7 @@ import {
   evaluatePassStatus,
   FULL_SKD_COUNTS,
   FULL_SKD_DURATION_SECONDS,
+  normalizeImagePath,
   PASSING_GRADES,
 } from "./skd-utils";
 import { getSupabaseAdmin } from "./supabase";
@@ -44,7 +45,7 @@ function parseQuestionRow(
     category: row.category as QuestionCategory,
     sub_topic: (row.sub_topic as string | null) ?? null,
     question_text: String(row.question_text),
-    question_image_path: (row.question_image_path as string | null) ?? null,
+    question_image_path: normalizeImagePath(row.question_image_path),
     option_a: String(row.option_a),
     option_b: String(row.option_b),
     option_c: String(row.option_c),
@@ -53,7 +54,7 @@ function parseQuestionRow(
     correct_answer: (row.correct_answer as OptionKey | null) ?? null,
     tkp_scores: parseTkpScores(row.tkp_scores),
     explanation_text: (row.explanation_text as string | null) ?? null,
-    explanation_image_path: (row.explanation_image_path as string | null) ?? null,
+    explanation_image_path: normalizeImagePath(row.explanation_image_path),
     is_sample: row.is_sample !== undefined ? Number(row.is_sample) : 0,
     created_at: String(row.created_at),
     attempt_count: stats?.attempt_count,

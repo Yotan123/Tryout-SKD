@@ -15,6 +15,7 @@ import {
 import { AppHeader } from "@/components/AppHeader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { QuestionFormModal } from "@/components/QuestionFormModal";
+import { QuestionImage } from "@/components/QuestionImage";
 import { CategoryBadge } from "@/components/StatusBadge";
 import type { Question, QuestionCategory } from "@/types/skd";
 
@@ -342,7 +343,7 @@ export default function BankSoalPage() {
                     </p>
 
                     {q.question_image_path && (
-                      <img
+                      <QuestionImage
                         src={q.question_image_path}
                         alt={`Gambar soal #${q.id}`}
                         className="mt-2 max-h-48 rounded-[6px] border border-[#E2E8F0] object-contain"
