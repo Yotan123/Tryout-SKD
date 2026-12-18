@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireApiUser } from "@/lib/auth";
 import { saveSessionAnswer } from "@/lib/db";
 import type { OptionKey } from "@/types/skd";
 
@@ -7,6 +8,9 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireApiUser();
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { id } = await context.params;
     const sessionId = Number(id);
     if (!Number.isInteger(sessionId) || sessionId <= 0) {
@@ -26,6 +30,7 @@ export async function POST(
 
     const res = await saveSessionAnswer({
       sessionId,
+      userId: auth.user.id,
       questionId,
       userAnswer: body.userAnswer,
       isDoubtful: body.isDoubtful,

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -29,6 +29,7 @@ type ReviewFilter = "ALL" | "WRONG_OR_LOW" | "CORRECT" | "EMPTY" | "DOUBTFUL";
 
 export default function HasilTryoutPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const sessionId = Number(params.id);
 
   const [data, setData] = useState<SessionDetailResponse | null>(null);
@@ -41,11 +42,15 @@ export default function HasilTryoutPage() {
     let active = true;
     fetch(`/api/sessions/${sessionId}`, { cache: "no-store" })
       .then(async (res) => {
+        if (res.status === 401) {
+          router.replace(`/login?role=user&next=/hasil/${sessionId}`);
+          return null;
+        }
         if (!res.ok) throw new Error("Hasil tryout tidak ditemukan.");
         return (await res.json()) as SessionDetailResponse;
       })
       .then((json) => {
-        if (active) {
+        if (active && json) {
           setData(json);
           setLoading(false);
         }

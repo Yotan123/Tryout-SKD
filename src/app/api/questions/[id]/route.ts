@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireApiAdmin } from "@/lib/auth";
 import { deleteQuestion, getQuestionById, updateQuestion } from "@/lib/db";
 import type { OptionKey, QuestionCategory, TkpScores } from "@/types/skd";
 
@@ -9,6 +10,9 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireApiAdmin();
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { id } = await context.params;
     const questionId = Number(id);
     if (!Number.isInteger(questionId) || questionId <= 0) {
@@ -40,6 +44,9 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireApiAdmin();
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { id } = await context.params;
     const questionId = Number(id);
     if (!Number.isInteger(questionId) || questionId <= 0) {
@@ -109,6 +116,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireApiAdmin();
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { id } = await context.params;
     const questionId = Number(id);
     if (!Number.isInteger(questionId) || questionId <= 0) {

@@ -90,3 +90,56 @@ Pola berikut adalah panduan implementasi, bukan layar tambahan yang sudah digamb
 | Transisi 1024–1279 | Margin 24. Pertahankan dua panel CAT hanya jika grid muat; jika tidak, turunkan panel nomor. Izinkan tombol membungkus. |
 | Di bawah 1024 | CAT satu kolom dengan akses Navigasi Soal di dekat kartu. Pertahankan urutan header/timer, soal dan opsi, lalu aksi. |
 | HP 375–412 | Margin 16; form pemindai satu kolom, tombol simpan selebar form, target sentuh minimal 44 × 44. Dashboard menumpuk CTA dan dapat memakai statistik 2 × 2. Hasil menumpuk skor serta perbandingan jawaban. Batasi gulir horizontal pada tabel, bukan halaman. Grid CAT hingga 6 kolom dengan target 44 × 44; header dapat menjadi dua baris agar timer dan tombol tetap utuh. |
+
+## Component Specifications (Tambahan)
+
+| Komponen | Spesifikasi |
+|---|---|
+| PIN Input | Min. 48px, radius 6px, `letter-spacing: 0.15em` saat terisi (font JetBrains Mono untuk karakter PIN), placeholder Inter Regular 14/20; fokus ring 2px `#1E40AF`. |
+| Stat Progress Bar | Tinggi 4px, radius 2px, latar `#F1F5F9`, isi `#1E40AF` (atau `#166534` saat memenuhi syarat minimal 1 paket). Tanpa transisi atau maksimal 80ms linear. |
+| Status Pill | Tinggi 28px, padding horizontal 10px, radius 999px, border 1px `#E2E8F0`, latar `#FFFFFF`, titik indikator 6px `#166534` + teks 12/16 Semi Bold `#0F172A`. |
+| Empty State Box | Latar `#F8F9FA`, border `1px dashed #CBD5E1`, radius 6px, padding vertikal 32px, teks rata tengah 14/20 `#475569`. |
+
+## Layout Blueprint (Diperbarui)
+
+### 0. Halaman Masuk (PIN Akses) — Desktop & Mobile
+
+Latar `#F8F9FA` dengan pola titik halus opsional (atau polos `#F8F9FA`). Satu kartu terpusat (`max-width: 440px`, latar `#FFFFFF`, border `1px solid #E2E8F0`, radius 8px, *top accent* `3px solid #1E40AF`).
+
+- **Header Kartu (padding 28px 28px 20px, border-bottom `1px solid #E2E8F0`):**
+  - Badge `SKD LOCAL PREP` (11/16 Semi Bold, uppercase, `letter-spacing: 0.08em`, titik 6px `#1E40AF`, latar `#EFF6FF`, border `1px solid #BFDBFE`, radius 4px).
+  - Judul: **Masuk ke SKD Local Prep** (24/32 Bold `#0F172A`).
+  - Subjudul: *Akses cepat ke tryout CAT SKD, bank soal, dan pemindai buku dari perangkat Anda.* (14/20 Regular `#475569`).
+- **Body Kartu (padding 24px 28px):**
+  - Label permanen: **PIN Akses** (14/20 Semi Bold `#0F172A`).
+  - Input PIN (`height: 48px`, placeholder: *Masukkan PIN*).
+  - Tombol Primary lebar penuh (`height: 48px`, latar `#1E40AF`, teks `#FFFFFF`): **Masuk**.
+- **Footer Kartu (latar `#F8F9FA`, border-top `1px solid #E2E8F0`, padding 16px 28px, radius bawah 8px):**
+  - Teks informasi (12/16 Regular `#475569`): *Untuk pemindaian kamera dari ponsel, gunakan origin aman atau HTTPS lokal.*
+
+### 1. Dashboard Ringkas — Desktop (Diperbarui)
+
+- **Top Bar (tinggi 68px, latar `#FFFFFF`, border-bottom `1px solid #E2E8F0`, inset 40px):**
+  - Kiri: Brand **SKD Local Prep** (16/24 Bold `#0F172A`) + navigasi **Ringkasan**, **Bank Soal**, **Riwayat**. Item aktif memakai teks `#1E40AF` dan garis bawah 2px `#1E40AF` menempel di tepi bawah header.
+  - Kanan: Status Pill **Database Lokal Aktif** + pemisah vertikal `1px × 20px` `#E2E8F0` + tombol sekunder **Keluar** (min. 36px desktop / 44px mobile).
+- **Hero & Aksi Utama (padding atas 32px, bawah 24px, flex space-between):**
+  - Kiri: Judul **Ringkasan** (32/40 Bold `#0F172A`) dan subjudul *Kelola bank soal pribadi, mulai tryout CAT SKD, dan pantau progres kelulusan.* (14/20 Regular `#475569`).
+  - Kanan: Dua tombol sejajar (sela 12px): Primary **Mulai Tryout Baru** dan Secondary **Scan Soal dari Buku** (ikon garis tipis 16px opsional di kiri teks).
+- **Grid 4 Kartu Statistik (4 kolom setara, gutter 16px):**
+  - Setiap kartu: latar `#FFFFFF`, border `1px solid #E2E8F0`, radius 8px, padding 20px.
+  - Label kategori uppercase 12/16 Semi Bold `#475569` (`letter-spacing: 0.04em`), angka 32/40 Bold `#0F172A` (`tabular-nums`), dan metadata 12/16 Regular `#475569`.
+  - Kartu 1: **TOTAL SOAL TWK** · `30` · *Minimal 30 untuk 1 paket* + *Stat Progress Bar* (penuh/hijau jika ≥ 30).
+  - Kartu 2: **TOTAL SOAL TIU** · `35` · *Minimal 35 untuk 1 paket* + *Stat Progress Bar* (penuh/hijau jika ≥ 35).
+  - Kartu 3: **TOTAL SOAL TKP** · `45` · *Minimal 45 untuk 1 paket* + *Stat Progress Bar* (penuh/hijau jika ≥ 45).
+  - Kartu 4: **RATA-RATA SKOR** · `0` · *Belum ada sesi selesai* (tanpa progress bar, atau garis netral `#E2E8F0`).
+- **Kartu Riwayat Tryout (margin-top 24px, latar `#FFFFFF`, border `1px solid #E2E8F0`, radius 8px):**
+  - Header kartu (padding 16px 20px, border-bottom `1px solid #E2E8F0`, flex space-between): Judul **Riwayat Tryout** (18/24 Semi Bold `#0F172A`) dan tautan **Lihat semua** (14/20 Semi Bold `#1E40AF`).
+  - Isi kartu (padding 20px):
+    - Jika kosong: *Empty State Box* berisi teks *Belum ada riwayat tryout. Mulai sesi pertama untuk mencatat hasil dan kelulusan.*
+    - Jika terisi: Tabel riwayat paket dengan kolom Tanggal, Paket, Skor TWK/TIU/TKP, Total, dan badge **Lulus** / **Tidak Lulus**.
+
+## Acuan Teknis Implementasi (Tambahan Baris Tabel)
+
+| **Layar** | **Ukuran acuan** | **Fungsi area utama** |
+|---|---|---|
+| Halaman Masuk (PIN) | 1360 × 768 (Desktop) / 390 × 844 (Mobile) | Kartu otentikasi terpusat (max-width 440px); badge aplikasi, input PIN akses, tombol Masuk, dan catatan HTTPS lokal untuk kamera. |

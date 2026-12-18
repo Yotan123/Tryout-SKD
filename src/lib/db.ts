@@ -73,6 +73,7 @@ function parseSessionRow(
 ): TryoutSession {
   return {
     id: Number(row.id),
+    user_id: row.user_id !== null && row.user_id !== undefined ? Number(row.user_id) : null,
     session_name: String(row.session_name),
     mode: row.mode as SessionMode,
     status: (row.status as "IN_PROGRESS" | "COMPLETED") ?? "COMPLETED",
@@ -167,11 +168,14 @@ export async function insertStarterQuestions(): Promise<number> {
   return data?.length ?? rows.length;
 }
 
-export async function listQuestions(filters?: {
-  category?: QuestionCategory | "ALL";
-  status?: "ALL" | "ATTEMPTED" | "UNATTEMPTED" | "OFTEN_WRONG";
-  search?: string;
-}): Promise<Question[]> {
+export async function listQuestions(
+  filters?: {
+    category?: QuestionCategory | "ALL";
+    status?: "ALL" | "ATTEMPTED" | "UNATTEMPTED" | "OFTEN_WRONG";
+    search?: string;
+  },
+  userId?: number
+): Promise<Question[]> {
   await ensureStarterSeeded();
   const supabase = getSupabaseAdmin();
 
@@ -185,10 +189,16 @@ export async function listQuestions(filters?: {
     throw new Error(`Gagal mengambil daftar soal: ${qErr.message}`);
   }
 
-  const { data: completedSessions } = await supabase
+  let sessQuery = supabase
     .from("tryout_sessions")
     .select("id")
     .eq("status", "COMPLETED");
+
+  if (userId !== undefined) {
+    sessQuery = sessQuery.eq("user_id", userId);
+  }
+
+  const { data: completedSessions } = await sessQuery;
 
   const completedIds = (completedSessions ?? []).map((s) => Number(s.id));
   const statsMap = new Map<number, { attempt_count: number; wrong_count: number }>();
@@ -293,7 +303,7 @@ export async function createQuestion(
       category: input.category,
       sub_topic: input.sub_topic?.trim() || null,
       question_text: input.question_text.trim(),
-      question_image_path: input.question_image_path || null,
+      question_image_path: normalizeImagePath(input.question_image_path),
       option_a: input.option_a.trim(),
       option_b: input.option_b.trim(),
       option_c: input.option_c.trim(),
@@ -304,7 +314,7 @@ export async function createQuestion(
       tkp_scores:
         input.category === "TKP" && input.tkp_scores ? input.tkp_scores : null,
       explanation_text: input.explanation_text?.trim() || null,
-      explanation_image_path: input.explanation_image_path || null,
+      explanation_image_path: normalizeImagePath(input.explanation_image_path),
       is_sample: 0,
     })
     .select("*")
@@ -341,7 +351,7 @@ export async function updateQuestion(
           : existing.question_text,
       question_image_path:
         input.question_image_path !== undefined
-          ? input.question_image_path
+          ? normalizeImagePath(input.question_image_path)
           : existing.question_image_path,
       option_a:
         input.option_a !== undefined
@@ -378,7 +388,7 @@ export async function updateQuestion(
           : existing.explanation_text,
       explanation_image_path:
         input.explanation_image_path !== undefined
-          ? input.explanation_image_path
+          ? normalizeImagePath(input.explanation_image_path)
           : existing.explanation_image_path,
     })
     .eq("id", id)
@@ -421,11 +431,12 @@ export async function deleteSampleQuestions(): Promise<number> {
   return data?.length ?? 0;
 }
 
-export async function listTryoutSessions(): Promise<TryoutSession[]> {
+export async function listTryoutSessions(userId: number): Promise<TryoutSession[]> {
   const supabase = getSupabaseAdmin();
   const { data: sessionRows, error: sessErr } = await supabase
     .from("tryout_sessions")
     .select("*")
+    .eq("user_id", userId)
     .order("id", { ascending: false });
 
   if (sessErr) {
@@ -475,7 +486,10 @@ export async function listTryoutSessions(): Promise<TryoutSession[]> {
   );
 }
 
-export async function getDashboardStats(): Promise<DashboardStats> {
+export async function getQuestionCategoryCounts(): Promise<{
+  totalQuestions: number;
+  countsByCategory: Record<QuestionCategory, number>;
+}> {
   await ensureStarterSeeded();
   const supabase = getSupabaseAdmin();
 
@@ -499,10 +513,20 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     }
   }
 
-  const allSessions = await listTryoutSessions();
-  const completedSessions = allSessions.filter((s) => s.status === "COMPLETED");
+  return {
+    totalQuestions:
+      countsByCategory.TWK + countsByCategory.TIU + countsByCategory.TKP,
+    countsByCategory,
+  };
+}
+
+export async function getDashboardStats(userId: number): Promise<DashboardStats> {
+  const { totalQuestions, countsByCategory } = await getQuestionCategoryCounts();
+
+  const userSessions = await listTryoutSessions(userId);
+  const completedSessions = userSessions.filter((s) => s.status === "COMPLETED");
   const inProgressSession =
-    allSessions.find((s) => s.status === "IN_PROGRESS") ?? null;
+    userSessions.find((s) => s.status === "IN_PROGRESS") ?? null;
 
   const averageScore =
     completedSessions.length > 0
@@ -513,13 +537,12 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       : 0;
 
   return {
-    totalQuestions:
-      countsByCategory.TWK + countsByCategory.TIU + countsByCategory.TKP,
+    totalQuestions,
     countsByCategory,
     averageScore,
     totalCompletedSessions: completedSessions.length,
     passedSessions: completedSessions.filter((s) => s.is_passed).length,
-    recentSessions: allSessions.slice(0, 8),
+    recentSessions: userSessions.slice(0, 8),
     inProgressSession,
     passingGrades: PASSING_GRADES,
   };
@@ -544,10 +567,12 @@ export interface CreateSessionInput {
 }
 
 export async function createTryoutSession(
-  input: CreateSessionInput
+  input: CreateSessionInput,
+  userId: number
 ): Promise<TryoutSession> {
   const supabase = getSupabaseAdmin();
-  const allQuestions = await listQuestions();
+  // Scoped to userId so UNATTEMPTED/WRONG prioritization reflects ONLY this user's own history
+  const allQuestions = await listQuestions(undefined, userId);
 
   let selectedQuestions: Question[] = [];
   let durationSeconds = FULL_SKD_DURATION_SECONDS;
@@ -606,7 +631,7 @@ export async function createTryoutSession(
 
   if (selectedQuestions.length === 0) {
     throw new Error(
-      "Bank soal masih kosong untuk kategori yang dipilih. Tambahkan atau scan soal terlebih dahulu."
+      "Bank soal masih kosong untuk kategori yang dipilih. Hubungi Admin untuk menambahkan soal terlebih dahulu."
     );
   }
 
@@ -620,6 +645,7 @@ export async function createTryoutSession(
   const { data: createdSess, error: sessErr } = await supabase
     .from("tryout_sessions")
     .insert({
+      user_id: userId,
       session_name: input.session_name?.trim() || defaultName,
       mode: input.mode,
       status: "IN_PROGRESS",
@@ -654,14 +680,17 @@ export async function createTryoutSession(
     throw new Error(`Gagal menyimpan daftar soal sesi: ${ansErr.message}`);
   }
 
-  const detail = await getSessionDetail(sessionId);
+  const detail = await getSessionDetail(sessionId, userId);
   if (!detail) {
     throw new Error("Gagal membaca sesi tryout.");
   }
   return detail.session;
 }
 
-export async function getSessionDetail(sessionId: number): Promise<{
+export async function getSessionDetail(
+  sessionId: number,
+  userId: number
+): Promise<{
   session: TryoutSession;
   questions: SessionQuestionView[];
 } | null> {
@@ -671,6 +700,7 @@ export async function getSessionDetail(sessionId: number): Promise<{
     .from("tryout_sessions")
     .select("*")
     .eq("id", sessionId)
+    .eq("user_id", userId)
     .maybeSingle();
 
   if (sessErr) {
@@ -728,6 +758,7 @@ export async function getSessionDetail(sessionId: number): Promise<{
 
 export async function saveSessionAnswer(params: {
   sessionId: number;
+  userId: number;
   questionId: number;
   userAnswer?: OptionKey | null;
   isDoubtful?: boolean;
@@ -738,6 +769,7 @@ export async function saveSessionAnswer(params: {
     .from("tryout_sessions")
     .select("status")
     .eq("id", params.sessionId)
+    .eq("user_id", params.userId)
     .maybeSingle();
 
   if (!session || session.status === "COMPLETED") {
@@ -789,10 +821,11 @@ export async function saveSessionAnswer(params: {
 }
 
 export async function completeTryoutSession(
-  sessionId: number
+  sessionId: number,
+  userId: number
 ): Promise<TryoutSession> {
   const supabase = getSupabaseAdmin();
-  const detail = await getSessionDetail(sessionId);
+  const detail = await getSessionDetail(sessionId, userId);
   if (!detail) {
     throw new Error("Sesi tryout tidak ditemukan.");
   }
@@ -860,25 +893,30 @@ export async function completeTryoutSession(
       is_passed: passEval.isPassed,
       completed_at: new Date().toISOString(),
     })
-    .eq("id", sessionId);
+    .eq("id", sessionId)
+    .eq("user_id", userId);
 
   if (completeErr) {
     throw new Error(`Gagal menyelesaikan sesi: ${completeErr.message}`);
   }
 
-  const updated = await getSessionDetail(sessionId);
+  const updated = await getSessionDetail(sessionId, userId);
   if (!updated) {
     throw new Error("Gagal memuat hasil tryout.");
   }
   return updated.session;
 }
 
-export async function deleteTryoutSession(sessionId: number): Promise<boolean> {
+export async function deleteTryoutSession(
+  sessionId: number,
+  userId: number
+): Promise<boolean> {
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from("tryout_sessions")
     .delete()
     .eq("id", sessionId)
+    .eq("user_id", userId)
     .select("id");
 
   if (error) {

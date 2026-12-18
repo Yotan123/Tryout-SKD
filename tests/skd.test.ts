@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  signSessionToken,
+  verifySessionToken,
+} from "../src/lib/session-token.ts";
+import {
   calculateQuestionScore,
   evaluatePassStatus,
   extractGoogleDriveFileId,
@@ -131,5 +135,37 @@ test("extractGoogleDriveFileId and resolveImageUrl handle Google Drive share lin
   const supabaseUrl =
     "https://xyz.supabase.co/storage/v1/object/public/skd-uploads/figural.jpg";
   assert.equal(resolveImageUrl(supabaseUrl), supabaseUrl);
+});
+
+test("signSessionToken and verifySessionToken preserve role and reject tampered tokens", async () => {
+  const userToken = await signSessionToken({
+    id: 42,
+    username: "peserta1",
+    full_name: "Peserta Satu",
+    role: "user",
+  });
+  const verifiedUser = await verifySessionToken(userToken);
+  assert.deepEqual(verifiedUser, {
+    id: 42,
+    username: "peserta1",
+    full_name: "Peserta Satu",
+    role: "user",
+  });
+
+  const adminToken = await signSessionToken({
+    id: 1,
+    username: "admin",
+    full_name: "Administrator",
+    role: "admin",
+  });
+  const verifiedAdmin = await verifySessionToken(adminToken);
+  assert.equal(verifiedAdmin?.role, "admin");
+
+  // Tamper payload
+  const [payload, sig] = userToken.split(".");
+  const tamperedPayload = `${payload.slice(0, -1)}${payload.endsWith("A") ? "B" : "A"}`;
+  assert.equal(await verifySessionToken(`${tamperedPayload}.${sig}`), null);
+  assert.equal(await verifySessionToken("invalid"), null);
+  assert.equal(await verifySessionToken(null), null);
 });
 

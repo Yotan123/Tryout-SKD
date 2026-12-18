@@ -1,9 +1,13 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { requireApiAdmin } from "@/lib/auth";
 import { getSupabaseAdmin, getSupabaseStorageBucket } from "@/lib/supabase";
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireApiAdmin();
+    if (auth.errorResponse) return auth.errorResponse;
+
     const formData = await request.formData();
     const file = formData.get("file");
 

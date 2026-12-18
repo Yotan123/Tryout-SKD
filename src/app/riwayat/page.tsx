@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PlayCircle, Trash2 } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
@@ -9,6 +10,7 @@ import { InProgressBadge, PassBadge } from "@/components/StatusBadge";
 import type { TryoutSession } from "@/types/skd";
 
 export default function RiwayatPage() {
+  const router = useRouter();
   const [sessions, setSessions] = useState<TryoutSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<TryoutSession | null>(null);
@@ -18,6 +20,10 @@ export default function RiwayatPage() {
     setLoading(true);
     try {
       const res = await fetch("/api/sessions", { cache: "no-store" });
+      if (res.status === 401) {
+        router.replace("/login?role=user&next=/riwayat");
+        return;
+      }
       const data = (await res.json()) as { sessions?: TryoutSession[] };
       setSessions(data.sessions ?? []);
     } finally {
@@ -67,12 +73,10 @@ export default function RiwayatPage() {
               Memuat riwayat tryout...
             </p>
           ) : sessions.length === 0 ? (
-            <div className="py-10 text-center">
-              <p className="text-[16px] font-semibold text-[#0F172A]">
-                Belum ada riwayat tryout
-              </p>
-              <p className="mt-1 text-[14px] text-[#475569]">
-                Mulai simulasi penuh atau latihan fokus untuk merekam hasil Anda.
+            <div className="skd-empty-box">
+              <p>
+                Belum ada riwayat tryout. Mulai sesi pertama untuk mencatat
+                hasil dan kelulusan.
               </p>
             </div>
           ) : (

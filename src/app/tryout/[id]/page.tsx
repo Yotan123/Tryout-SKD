@@ -43,11 +43,15 @@ export default function CatExamPage() {
     let active = true;
     fetch(`/api/sessions/${sessionId}`, { cache: "no-store" })
       .then(async (res) => {
+        if (res.status === 401) {
+          router.replace(`/login?role=user&next=/tryout/${sessionId}`);
+          return null;
+        }
         if (!res.ok) throw new Error("Sesi tryout tidak ditemukan.");
         return (await res.json()) as SessionDetailResponse;
       })
       .then((data) => {
-        if (!active) return;
+        if (!active || !data) return;
         if (data.session.status === "COMPLETED") {
           router.replace(`/hasil/${data.session.id}`);
           return;
@@ -188,7 +192,7 @@ export default function CatExamPage() {
         </p>
         <button
           type="button"
-          onClick={() => router.push("/")}
+          onClick={() => router.push("/dashboard")}
           className="skd-btn-secondary mt-4"
         >
           Kembali ke Dashboard

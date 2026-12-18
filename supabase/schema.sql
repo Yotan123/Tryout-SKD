@@ -5,6 +5,15 @@ CREATE TABLE IF NOT EXISTS app_meta (
   value TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS app_users (
+  id BIGSERIAL PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('user', 'admin')) DEFAULT 'user',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS questions (
   id BIGSERIAL PRIMARY KEY,
   category TEXT NOT NULL CHECK (category IN ('TWK', 'TIU', 'TKP')),
@@ -26,6 +35,7 @@ CREATE TABLE IF NOT EXISTS questions (
 
 CREATE TABLE IF NOT EXISTS tryout_sessions (
   id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT REFERENCES app_users(id) ON DELETE CASCADE,
   session_name TEXT NOT NULL,
   mode TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'IN_PROGRESS',
@@ -39,6 +49,10 @@ CREATE TABLE IF NOT EXISTS tryout_sessions (
   completed_at TIMESTAMPTZ
 );
 
+-- Aman dijalankan ulang pada database yang sudah memiliki tabel tryout_sessions
+ALTER TABLE tryout_sessions
+  ADD COLUMN IF NOT EXISTS user_id BIGINT REFERENCES app_users(id) ON DELETE CASCADE;
+
 CREATE TABLE IF NOT EXISTS session_answers (
   id BIGSERIAL PRIMARY KEY,
   session_id BIGINT NOT NULL REFERENCES tryout_sessions(id) ON DELETE CASCADE,
@@ -49,7 +63,9 @@ CREATE TABLE IF NOT EXISTS session_answers (
   score_earned INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE INDEX IF NOT EXISTS idx_app_users_username ON app_users(username);
 CREATE INDEX IF NOT EXISTS idx_questions_category ON questions(category);
+CREATE INDEX IF NOT EXISTS idx_tryout_sessions_user ON tryout_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_session_answers_session ON session_answers(session_id, question_order);
 CREATE INDEX IF NOT EXISTS idx_session_answers_question ON session_answers(question_id);
 
@@ -57,4 +73,3 @@ CREATE INDEX IF NOT EXISTS idx_session_answers_question ON session_answers(quest
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('skd-uploads', 'skd-uploads', TRUE)
 ON CONFLICT (id) DO NOTHING;
-

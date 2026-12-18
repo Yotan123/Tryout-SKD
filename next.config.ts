@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     turbopackPluginRuntimeStrategy: "workerThreads",
+    staticGenerationRetryCount: 2,
+    staticGenerationMinPagesPerWorker: 100,
   },
 };
 

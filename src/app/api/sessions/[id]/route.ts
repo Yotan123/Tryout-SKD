@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireApiUser } from "@/lib/auth";
 import { deleteTryoutSession, getSessionDetail } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +9,9 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireApiUser();
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { id } = await context.params;
     const sessionId = Number(id);
     if (!Number.isInteger(sessionId) || sessionId <= 0) {
@@ -17,7 +21,7 @@ export async function GET(
       );
     }
 
-    const detail = await getSessionDetail(sessionId);
+    const detail = await getSessionDetail(sessionId, auth.user.id);
     if (!detail) {
       return NextResponse.json(
         { error: "Sesi tryout tidak ditemukan." },
@@ -39,6 +43,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireApiUser();
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { id } = await context.params;
     const sessionId = Number(id);
     if (!Number.isInteger(sessionId) || sessionId <= 0) {
@@ -48,7 +55,7 @@ export async function DELETE(
       );
     }
 
-    const deleted = await deleteTryoutSession(sessionId);
+    const deleted = await deleteTryoutSession(sessionId, auth.user.id);
     if (!deleted) {
       return NextResponse.json(
         { error: "Sesi tryout tidak ditemukan." },

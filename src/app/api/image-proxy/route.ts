@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireApiUser } from "@/lib/auth";
 import { extractGoogleDriveFileId } from "@/lib/skd-utils";
 
 const GDRIVE_ID_RE = /^[a-zA-Z0-9_-]{10,120}$/;
@@ -29,6 +30,9 @@ async function tryFetchImage(url: string): Promise<Response | null> {
 }
 
 export async function GET(request: Request) {
+  const auth = await requireApiUser();
+  if (auth.errorResponse) return auth.errorResponse;
+
   const { searchParams } = new URL(request.url);
   const idParam = searchParams.get("id")?.trim() ?? "";
   const urlParam = searchParams.get("url")?.trim() ?? "";

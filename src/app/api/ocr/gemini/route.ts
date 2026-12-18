@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
+import { requireApiAdmin } from "@/lib/auth";
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireApiAdmin();
+    if (auth.errorResponse) return auth.errorResponse;
+
     const body = (await request.json()) as {
       imageBase64?: string;
       mimeType?: string;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireApiAdmin } from "@/lib/auth";
 import { listQuestions } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,9 @@ function escapeCsvCell(value: string | number | null | undefined): string {
 
 export async function GET(request: Request) {
   try {
+    const auth = await requireApiAdmin();
+    if (auth.errorResponse) return auth.errorResponse;
+
     const { searchParams } = new URL(request.url);
     const format = (searchParams.get("format") ?? "json").toLowerCase();
     const questions = await listQuestions();

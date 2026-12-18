@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Camera,
@@ -22,6 +23,7 @@ import type { Question, QuestionCategory } from "@/types/skd";
 type StatusFilter = "ALL" | "ATTEMPTED" | "UNATTEMPTED" | "OFTEN_WRONG";
 
 export default function BankSoalPage() {
+  const router = useRouter();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState<QuestionCategory | "ALL">("ALL");
@@ -50,6 +52,10 @@ export default function BankSoalPage() {
       const res = await fetch(`/api/questions?${params.toString()}`, {
         cache: "no-store",
       });
+      if (res.status === 401 || res.status === 403) {
+        router.replace("/login?role=admin&next=/bank-soal");
+        return;
+      }
       const data = (await res.json()) as { questions?: Question[]; error?: string };
       if (!res.ok) throw new Error(data.error || "Gagal memuat soal.");
       setQuestions(data.questions ?? []);
@@ -61,7 +67,7 @@ export default function BankSoalPage() {
     } finally {
       setLoading(false);
     }
-  }, [category, status, search]);
+  }, [category, status, search, router]);
 
   useEffect(() => {
     const timer = setTimeout(() => {

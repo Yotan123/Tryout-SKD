@@ -1,3 +1,12 @@
+export type UserRole = "user" | "admin";
+
+export interface AuthUser {
+  id: number;
+  username: string;
+  full_name: string;
+  role: UserRole;
+}
+
 export type QuestionCategory = "TWK" | "TIU" | "TKP";
 
 export type OptionKey = "A" | "B" | "C" | "D" | "E";
@@ -21,7 +30,7 @@ export interface Question {
   explanation_image_path: string | null;
   is_sample?: number;
   created_at: string;
-  // Computed stats in Bank Soal
+  // Computed stats in Bank Soal / per-user selection
   attempt_count?: number;
   wrong_count?: number;
 }
@@ -31,6 +40,7 @@ export type SessionStatus = "IN_PROGRESS" | "COMPLETED";
 
 export interface TryoutSession {
   id: number;
+  user_id?: number | null;
   session_name: string;
   mode: SessionMode;
   status: SessionStatus;
@@ -79,4 +89,3 @@ export interface DashboardStats {
     TKP: number;
   };
 }
-

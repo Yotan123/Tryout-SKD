@@ -1,5 +1,6 @@
 import os from "node:os";
 import { NextResponse } from "next/server";
+import { requireApiUser } from "@/lib/auth";
 import { getDashboardStats } from "@/lib/db";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
@@ -37,9 +38,13 @@ export async function GET(request: Request) {
       );
     }
 
-    const stats = await getDashboardStats();
+    const auth = await requireApiUser();
+    if (auth.errorResponse) return auth.errorResponse;
+
+    const stats = await getDashboardStats(auth.user.id);
     return NextResponse.json({
       ...stats,
+      user: auth.user,
       supabaseConfigured: true,
       lanScanUrls,
     });

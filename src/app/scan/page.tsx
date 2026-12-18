@@ -472,11 +472,11 @@ export default function ScanPage() {
       <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-[#FFFFFF]">
         <div className="mx-auto flex h-[56px] max-w-[520px] items-center justify-between px-4">
           <Link
-            href="/"
+            href="/admin"
             className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-[#0F172A] hover:text-[#1E40AF]"
           >
             <ArrowLeft className="h-4 w-4" />
-            Kembali
+            Kembali ke Admin
           </Link>
           <h1 className="text-[16px] font-semibold text-[#0F172A]">
             Pemindai Soal Buku

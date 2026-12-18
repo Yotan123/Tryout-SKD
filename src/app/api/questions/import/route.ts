@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireApiAdmin } from "@/lib/auth";
 import { createQuestion } from "@/lib/db";
 import { normalizeImagePath } from "@/lib/skd-utils";
 import type { OptionKey, QuestionCategory, TkpScores } from "@/types/skd";
@@ -60,6 +61,9 @@ function parseCsvRows(csvText: string): Array<Record<string, string>> {
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireApiAdmin();
+    if (auth.errorResponse) return auth.errorResponse;
+
     const body = (await request.json()) as {
       format?: "json" | "csv";
       content?: string;

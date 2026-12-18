@@ -27,10 +27,18 @@ export default function TryoutSetupPage() {
 
   useEffect(() => {
     fetch("/api/dashboard", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data: DashboardStats) => setStats(data))
+      .then((res) => {
+        if (res.status === 401) {
+          router.replace("/login?role=user&next=/tryout");
+          return null;
+        }
+        return res.json();
+      })
+      .then((data: DashboardStats | null) => {
+        if (data) setStats(data);
+      })
       .catch(() => null);
-  }, []);
+  }, [router]);
 
   const toggleCategory = (cat: QuestionCategory) => {
     setSelectedCategories((prev) =>
@@ -88,7 +96,7 @@ export default function TryoutSetupPage() {
       <main className="mx-auto max-w-[880px] px-4 py-6 sm:px-6 lg:py-8">
         <div className="mb-6">
           <Link
-            href="/"
+            href="/dashboard"
             className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#475569] hover:text-[#0F172A]"
           >
             <ArrowLeft className="h-4 w-4" />
